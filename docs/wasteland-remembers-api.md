@@ -24,11 +24,11 @@ false. Only plain types are used: strings, numbers, bools, and lists of string-k
 
 `Version` goes up when something is added. Nothing is removed and nothing changes meaning, so check `Version >= n` for what you need.
 
-## Versions 1 to 4
+## Versions 1 to 6
 
 | Member | What it does |
 |---|---|
-| `int Version` (const) | 4 (3 from build 20261116ap, 2 from 20261116ak, 1 before) |
+| `int Version` (const) | 6 (5 and 6 from build 20261125bn, on Steam from 20261128ca; 3 from 20261116ap, 2 from 20261116ak, 1 before) |
 | `string Build` | The mod's build id, e.g. `20261115aj` |
 | `bool Ready` | A game is loaded and the mod is running |
 | `double Heat(string town)` | How much a town has it in for the player, 0 to 40. 0 when unknown or the Town heat setting is off |
@@ -50,6 +50,10 @@ false. Only plain types are used: strings, numbers, bools, and lists of string-k
 | `string OutlawAt(float x, float z, float within = 2000)` | **Version 4.** The outlaw (or successor) whose ground a map point is on or nearest, within `within` world units; empty when none |
 | `bool HideoutStruck(string name, string by, bool bloodied, string source)` | **Version 4.** Your band struck an outlaw's camp: the outlaw lies low (or licks its wounds), as after the squad's blows, and no reprisal comes after the squad. False for an unknown or dead outlaw |
 | `string TownNode(string town)` | **Version 4.** A town's stable id `town:<InstanceId>` (unchanged when a town is taken over and renamed), from its name; empty when unknown |
+| `IReadOnlyList<...> Titles(string character)` | **Version 5.** One squad member's titles, by name as the game shows it: `Id` (as in `SquadTitles`), `Name` (as the squad record shows it, e.g. "the Hard Hand"), `Squad` (true for a title the whole squad holds). Earned order, the member's own first; empty for someone TWR doesn't know |
+| `bool LeaveAloneId(ulong lastingId, string source)` | **Version 6.** As `LeaveAlone`, by the character's Meitou lasting id (0.23+: `world.LastingIds.GetOrGive(character)`, its `Value`), which survives renames, saves and unloads. False for 0, an id already marked, or before a game loads |
+| `double StrikableAfter(string outlaw)` | **Version 6.** From when another mod may strike a named outlaw's camp (`HideoutStruck`), in game hours: 7 game days after they rose (a successor's takeover, else the game's start) and 30 game days after the last strike by another mod, whichever is later. -1 when never (dead, jailed, the player's) or unknown. Time only: ask `StrikeAnswer` for the rest |
+| `string StrikeAnswer(string outlaw)` | **Version 6.** Whether another mod may strike that outlaw now: `yes`, or why not: `dead`, `jailed`, `players`, `unknown` (never); `not-known` (the squad hasn't heard of them), `too-soon`, `cooldown`, `wounded` (licking their wounds), `story` (their men are out after the squad). On anything but `yes`, don't ask again for a game day. Empty before a game loads |
 
 ## Ideas it's meant for
 - A bank or a debt: on a missed payment, `SendHunters(town, "unpaid loan")` sends a crew now; `AddHeat(town, 24, "unpaid loan")` makes
