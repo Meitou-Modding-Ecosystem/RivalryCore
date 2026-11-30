@@ -112,15 +112,23 @@ internal sealed class Parties(IReadOnlyDictionary<string, IBehaviour> behaviours
     public PartyKind KindOf(string behaviour) => behaviours.TryGetValue(behaviour, out var b) ? b.Party : PartyKind.None;
 
     /// <summary>
-    /// The kind of a decision: a start is its behaviour's, a hunt and a raid are hostile, a reinforcement friendly, the rest none.
+    /// The kind of a decision: a start is its behaviour's, a raid and a hunt that sends its squads after the target (<see cref="Chases"/>)
+    /// are hostile, a reinforcement friendly, the rest none: a hunt that only marks squads sends nobody.
     /// </summary>
-    public PartyKind KindOf(Decision decision) => decision switch
+    public PartyKind KindOf(Decision decision, RivalryOptions options) => decision switch
     {
         StartDecision s => KindOf(s.Behaviour),
-        HuntDecision or RaidDecision => PartyKind.Hostile,
+        HuntDecision h => Chases(h, options) ? PartyKind.Hostile : PartyKind.None,
+        RaidDecision => PartyKind.Hostile,
         ReinforceDecision => PartyKind.Friendly,
         _ => PartyKind.None,
     };
+
+    /// <summary>
+    /// Whether a hunt sends its squads after the target: it has an AI package, its own or <see cref="RivalryOptions.HuntPackage"/>. Without one
+    /// the squads only hold the target as an enemy where they stand.
+    /// </summary>
+    public static bool Chases(HuntDecision hunt, RivalryOptions options) => (hunt.Package ?? options.HuntPackage) is not null;
 
     #endregion
 
@@ -206,7 +214,7 @@ internal sealed class Parties(IReadOnlyDictionary<string, IBehaviour> behaviours
     const string ClaimWhat = "claim";
 
     /// <summary>
-    /// Notes a one-shot decision that sent a party (a hunt that marked squads, a campaign request that was queued, squads sent to reinforce); a
+    /// Notes a one-shot decision that sent a party (a hunt that sent squads after its quarry, a campaign request that was queued, squads sent to reinforce); a
     /// hunt is keyed by its quarry's <paramref name="name"/>.
     /// </summary>
     public void Record(Decision decision, double now, string? name)

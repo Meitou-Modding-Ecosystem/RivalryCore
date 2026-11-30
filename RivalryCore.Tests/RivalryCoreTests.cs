@@ -687,6 +687,59 @@ public class RivalryCoreTests
         Assert.Contains("waiting: test.small -> town1", system.Debug.DescribeParties());
     }
 
+    /// <summary>
+    /// A world where Foes hold a grudge of 100 against the player's "Me" with one of their squads near, and a dependent's hostile rule
+    /// <c>test.raid</c> on the town scoring 10, proposed from the first assessment after the grudge.
+    /// </summary>
+    static (SimWorld World, RivalrySystem System) MakeGrudgeAndRaid(Action<RivalryOptions>? tune = null)
+    {
+        var data = Data();
+        bool tempted = false;
+        var (world, system, options) = Make(data, register: r =>
+        {
+            r.AddBehaviour(new Sending("test.raiders", PartyKind.Hostile));
+            r.AddRule(Scores("test.raid", "test.raiders", 10, () => tempted));
+        });
+        options.Reinforcements = options.OpportunistRaids = false;
+        tune?.Invoke(options);
+        int foes = data.FactionIndex("61-a");
+        var me = Spawn(world, "Me", world.Player.Faction, TownAt);
+        AddSquad(world, foes, Spawn(world, "Foe", foes, TownAt + new Vector3(5000, 0, 0)));
+        world.RunTicks(1);
+        Assert.Empty(system.Parties);
+
+        system.Notoriety.Add(foes, me, 100);
+        tempted = true;
+        return (world, system);
+    }
+
+    [Fact]
+    public void A_grudge_hunt_that_only_marks_squads_leaves_the_hostile_slot_free()
+    {
+        var (world, system) = MakeGrudgeAndRaid();
+
+        world.Commands.Enqueue(new AssessNowCommand { Tick = world.Tick });
+        world.RunTicks(2);
+
+        Assert.Contains(system.History, l => l.Contains("hunt: 1 Foes squad(s) already near Me now hold them as an enemy"));
+        Assert.Equal("test.raid", Assert.Single(system.Parties).Source);   // the marking sent nobody, so the raid still goes
+        Assert.DoesNotContain(system.History, l => l.Contains("held:"));
+    }
+
+    [Fact]
+    public void A_grudge_hunt_with_a_package_is_the_hostile_party_and_the_raid_waits()
+    {
+        var (world, system) = MakeGrudgeAndRaid(o => o.HuntPackage = "test.chase");
+
+        world.Commands.Enqueue(new AssessNowCommand { Tick = world.Tick });
+        world.RunTicks(2);
+
+        var party = Assert.Single(system.Parties);
+        Assert.Equal("rivalry.grudge", party.Source);
+        Assert.Equal("hunt", party.What);
+        Assert.Equal("test.raid", Assert.Single(system.Waiting).Source);
+    }
+
     [Fact]
     public void Another_mods_candidate_that_wins_is_given_a_claim()
     {

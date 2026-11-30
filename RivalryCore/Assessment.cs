@@ -73,7 +73,7 @@ public sealed class Assessment
     /// counting, and the decisions recorded earlier at this assessment.
     /// </summary>
     public int PartiesOut(PartyKind kind) =>
-        _parties.Count(kind, _runs, Report, GameHours) + _pending.Count(d => _parties.KindOf(d) == kind);
+        _parties.Count(kind, _runs, Report, GameHours) + _pending.Count(d => _parties.KindOf(d, Options) == kind);
 
     /// <summary>
     /// Whether <paramref name="source"/> (a rule's or director's name) may send one more party of the kind now: under the cap, or under its
