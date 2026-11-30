@@ -375,7 +375,7 @@ public sealed partial class RivalrySystem : ICombatHitObserver, IStateHashed, IM
     /// <paramref name="proposals"/> collects the hostile candidates.
     /// </summary>
     Assessment NewAssessment(World world, IReadOnlyList<Decision> pending, List<Proposal> proposals) =>
-        new(world, _data, Report, Notoriety, _options, _purpose, _catalogue, Rivals, _runs.All, _parties, pending, proposals);
+        new(world, _data, Report, Notoriety, _options, _purpose, _catalogue, Rivals, _runs.All, _parties, pending, proposals, _queue);
 
     BehaviourContext Context(World world) =>
         new(world, _data, Report, _options, _purpose, _actions, _runs, _population, _inspector, Notoriety, Rivals);

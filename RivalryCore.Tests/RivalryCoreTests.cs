@@ -741,6 +741,40 @@ public class RivalryCoreTests
     }
 
     [Fact]
+    public void A_hostile_rule_with_a_low_chance_keeps_its_place_in_line_once_waiting()
+    {
+        float chance = 24;   // sure at the first assessment, then never
+        var (world, system) = MakeSending(r =>
+        {
+            r.AddBehaviour(new Sending("test.raiders", PartyKind.Hostile));
+            r.AddRule(Scores("test.big", "test.raiders", 50));
+            r.AddRule(new Rule
+            {
+                Name = "test.rare",
+                Behaviour = "test.raiders",
+                ChancePerDay = _ => chance,
+                CooldownHours = _ => 1000,
+                Faction = (a, _) => a.Data.FactionIndex("61-a"),
+                Grudge = (_, _) => 10,
+            });
+        });
+        world.RunTicks(2);
+        Assert.Equal("test.rare", Assert.Single(system.Waiting).Source);
+
+        chance = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            world.GameHours += 2;
+            world.Commands.Enqueue(new AssessNowCommand { Tick = world.Tick });
+            world.RunTicks(2);
+        }
+
+        var waiting = Assert.Single(system.Waiting);
+        Assert.Equal("test.rare", waiting.Source);
+        Assert.True(waiting.Waited >= 40 - 0.01, $"waited {waiting.Waited}");   // past ForgetHours: the missed rolls kept its place
+    }
+
+    [Fact]
     public void Another_mods_candidate_that_wins_is_given_a_claim()
     {
         bool tempted = false;

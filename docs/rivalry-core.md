@@ -234,7 +234,8 @@ default 1), each 0 to 10. Code: `HuntQueue`.
   base nearest the target, at most `HuntTravelMaxHours`; no base: `HuntTravelFallbackHours`. A hunt by squads already near (`rivalry.grudge`)
   and a rule with no faction travel 0.
 - Waited: game hours since the candidate (`Source|Key`) was first proposed. It keeps its place while proposed again within
-  `HuntQueue.ForgetHours` (24 h), so a failed chance roll does not reset it; one that goes starts afresh. Saved and hashed.
+  `HuntQueue.ForgetHours` (24 h); one that goes starts afresh. Saved and hashed. A hostile rule's `ChancePerDay` roll decides only when it
+  joins the line: once waiting it is proposed at every assessment while its conditions hold, so a low chance never resets its wait.
 - After the rules and directors, the candidates are ranked by score, then grudge, then the longer wait, then source and key (ordinal); each
   in turn is sent when `MayStart(Hostile, source)` admits it (one while the cap is one and no override applies), and the rest wait. Sending
   runs the proposer's dispatch: a rule claims its cooldown and records its start, `rivalry.grudge` claims its cooldown and marks squads.

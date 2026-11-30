@@ -68,6 +68,11 @@ internal sealed class HuntQueue
     public double Since(HostileCandidate c, double now) => _since.TryGetValue(c.Id, out var e) ? e.Since : now;
 
     /// <summary>
+    /// Whether the candidate with this <see cref="HostileCandidate.Id"/> is waiting its turn.
+    /// </summary>
+    public bool IsWaiting(string id) => _since.ContainsKey(id);
+
+    /// <summary>
     /// The candidate's score at <paramref name="now"/>.
     /// </summary>
     public double Score(HostileCandidate c, double now, RivalryOptions options) =>
