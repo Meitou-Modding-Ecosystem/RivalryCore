@@ -71,7 +71,8 @@ The reports are those written this session: older ones live in the player's repo
 Service Record reads TWR's `Titles(character)` ([WastelandApi version 5](wasteland-remembers-api.md)) and shows each fighter's titles on
 its Fighter page, under the name: deeds and titles stay TWR's, Service Record only shows them. It looks `WastelandApi` up by reflection from
 the tick, checks `Version >= 5` before calling `Titles`, and reads the answer defensively (at most 12 titles of up to 60 characters). Without
-TWR, or with an older TWR, the page simply has no titles line.
+TWR, or with an older TWR, the page simply has no titles line: Service Record never needs TWR. Players can switch the line off
+(Settings > Mods: "Show The Wasteland Remembers' titles", on by default).
 
 ## Ideas it's meant for
 
