@@ -101,7 +101,7 @@ internal sealed class RuleEngine(Registry registry, Action<string> log)
         foreach (var target in TargetsOf(a, rule))
         {
             if (d.Cooling(target.Key) || !Holds(a, rule, target)) continue;
-            if (chance is { } c && a.Roll($"{rule.Name}/{target.Key}") >= c) continue;
+            if (chance is { } c && !KeepsPlace(a, rule, target, kind) && a.Roll($"{rule.Name}/{target.Key}") >= c) continue;
             if (kind == PartyKind.Hostile)
             {
                 if (WithFaction(a, rule, target) is { } candidate) Propose(a, rule, candidate, d, cooldown);
@@ -130,6 +130,13 @@ internal sealed class RuleEngine(Registry registry, Action<string> log)
             if (d.TryClaim(target.Key, cooldown)) Record(a, rule, target, d, args);
         });
     }
+
+    /// <summary>
+    /// Whether a hostile start already waiting its turn skips the chance roll: the roll decides when it joins the line, not whether it keeps its
+    /// place (a 20 % a day roll misses for longer than <see cref="HuntQueue.ForgetHours"/> most of the time, and the wait would start afresh).
+    /// </summary>
+    static bool KeepsPlace(Assessment a, Rule rule, RuleTarget target, PartyKind kind) =>
+        kind == PartyKind.Hostile && a.IsWaiting(rule.Name, target.Key);
 
     /// <summary>
     /// The rule's targets now.
