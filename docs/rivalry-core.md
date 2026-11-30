@@ -194,7 +194,7 @@ the setting "Friendly parties at once" (`FriendlyPartiesAtOnce`, 1 to 10, defaul
 
 | Kind | Counted while | Sources |
 | --- | --- | --- |
-| Hostile | a run of a hostile behaviour is `Underway`; a `Hunt` that marked squads, for its `hours`; a queued `Raid`, for its delay + 24 h and while a campaign of that faction at that town runs; a claim, until it lapses | `rivalry.pursue`, `rivalry.burgle`, `rivalry.raid`, `rivalry.hunt`, `Decisions.Hunt`, `Decisions.Raid`, any behaviour declaring `Party => PartyKind.Hostile` |
+| Hostile | a run of a hostile behaviour is `Underway`; a `Hunt` that sent squads after its target (it has a package, its own or `HuntPackage`), for its `hours`; a queued `Raid`, for its delay + 24 h and while a campaign of that faction at that town runs; a claim, until it lapses | `rivalry.pursue`, `rivalry.burgle`, `rivalry.raid`, `rivalry.hunt`, `Decisions.Hunt`, `Decisions.Raid`, any behaviour declaring `Party => PartyKind.Hostile` |
 | Friendly | the same for friendly runs; a `Reinforce` that queued a campaign or sent squads, as a raid | `rivalry.visit`, `rivalry.reinforce`, `Decisions.Reinforce` |
 
 - One gate: every decision is checked when it is carried out, after the decisions before it in the same assessment; one over its cap is
@@ -216,7 +216,8 @@ the setting "Friendly parties at once" (`FriendlyPartiesAtOnce`, 1 to 10, defaul
   same source and key while the party is out (a renewal always holds); release with `ReleaseParty(source, key)`; an unrenewed claim lapses
   after `hours`, so a removed mod frees its slot. A hostile claim that ends starts the rest.
 - `IRivalryState.Parties` (a copy), `PartiesOut(kind)` and `PartyCap(kind)` show what is out. `Custom` and `Direct` decisions are not counted:
-  send parties through a behaviour, a hunt or raid decision, or a claim.
+  send parties through a behaviour, a hunt or raid decision, or a claim. A `Hunt` with no package only marks squads where they stand, sends
+  nobody and is not counted.
 
 ## Who goes next
 
@@ -237,6 +238,7 @@ default 1), each 0 to 10. Code: `HuntQueue`.
 - After the rules and directors, the candidates are ranked by score, then grudge, then the longer wait, then source and key (ordinal); each
   in turn is sent when `MayStart(Hostile, source)` admits it (one while the cap is one and no override applies), and the rest wait. Sending
   runs the proposer's dispatch: a rule claims its cooldown and records its start, `rivalry.grudge` claims its cooldown and marks squads.
+  `rivalry.grudge` proposes only when `HuntPackage` is set; without it a hunt sends nobody, so it marks at once and is no candidate.
 - Example: a grudge of 60 two hours away scores 56 and goes before a grudge of 80 twenty hours away (40); the far one, still proposed, scores
   70 thirty hours later and goes next.
 - Another mod's party (e.g. TWR's crews) joins with `IRivalryState.Propose(candidate)`, with `TravelHours(faction, character)` for the
@@ -350,12 +352,13 @@ vanilla patrol squad of full size behaves when driven as a hit squad.
 | | Grudge hunt | Hit squad |
 | --- | --- | --- |
 | Who | any faction that is not an ally | any faction that is not an ally and has a roaming squad of its own (`rivalry.hit-squad`); The Ashen Hand by its own rule (`ashen.hand.hunters`) |
-| Started by | the director `rivalry.grudge` at an assessment, when the faction's grudge is ≥ 60 and no other hostile party is out | the rule at an assessment (grudge ≥ 60, no other hostile party out, rested 72 h), or `fire rule` |
+| Started by | the director `rivalry.grudge` at an assessment, when the faction's grudge is ≥ 60; with a `HuntPackage`, only when no other hostile party is out | the rule at an assessment (grudge ≥ 60, no other hostile party out, rested 72 h), or `fire rule` |
 | What happens | the faction's squads **already in the world** within 20000 of the character hold them as an enemy and attack on sight. Nothing is spawned, nothing travels | a new squad travels from the faction's base, appears out of sight, closes in and attacks |
 | A run? | no: `runs and rules` stays empty | yes: one `rivalry.pursue` run |
 | How to see it | `Rivalry: character`: "N of its squads in the world hold them as an enemy", "marks again in X h"; `Rivalry: log`: `rivalry.grudge: hunt: N Reavers squad(s) already near Zimm now hold them as an enemy`; with none near, nothing is logged and the director looks again at each assessment | `Rivalry: character`: "hit squads: The Ashen Hand run 3: travelling from its base, arrives in 5.2 h" |
 
-Both are hostile parties, so a grudge from Reavers starts whichever comes first; the other waits for it to end (see "Party caps"). `rivalry.grudge` cannot be fired: it is a director, not a rule. `rivalry.opportunist` and
+A hit squad is a hostile party. A grudge hunt is one only with a `HuntPackage` (its squads then chase): without one it marks squads and takes
+no slot, so it never holds back a hit squad, thieves or a raid (see "Party caps"). `rivalry.grudge` cannot be fired: it is a director, not a rule. `rivalry.opportunist` and
 `rivalry.reinforce` aim at a town (a raid on it, allies coming to it), never at a character, and make no run either: they queue a campaign.
 
 ### Rows

@@ -490,7 +490,7 @@ public sealed partial class RivalrySystem : ICombatHitObserver, IStateHashed, IM
     /// </summary>
     string? HeldLine(World world, Decision decision)
     {
-        var kind = _parties.KindOf(decision);
+        var kind = _parties.KindOf(decision, _options);
         if (kind == PartyKind.None) return null;
 
         int count = _parties.Count(kind, _runs.All, Report, world.GameHours);
