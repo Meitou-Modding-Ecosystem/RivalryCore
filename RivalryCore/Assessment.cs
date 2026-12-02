@@ -32,11 +32,17 @@ public sealed class Assessment
     /// </summary>
     readonly List<Proposal> _proposals;
 
+    /// <summary>
+    /// The hostile candidates waiting their turn.
+    /// </summary>
+    readonly HuntQueue _queue;
+
     internal Assessment(World world, PopulationData data, PlayerReport report, NotorietyLedger notoriety, RivalryOptions options, RngPurpose purpose,
         Catalogue catalogue, RivalRoster rivals, IReadOnlyList<BehaviourRun> runs, Parties parties, IReadOnlyList<Decision> pending,
-        List<Proposal> proposals)
+        List<Proposal> proposals, HuntQueue queue)
     {
         _proposals = proposals;
+        _queue = queue;
         _catalogue = catalogue;
         _runs = runs;
         _parties = parties;
@@ -73,7 +79,7 @@ public sealed class Assessment
     /// counting, and the decisions recorded earlier at this assessment.
     /// </summary>
     public int PartiesOut(PartyKind kind) =>
-        _parties.Count(kind, _runs, Report, GameHours) + _pending.Count(d => _parties.KindOf(d) == kind);
+        _parties.Count(kind, _runs, Report, GameHours) + _pending.Count(d => _parties.KindOf(d, Options) == kind);
 
     /// <summary>
     /// Whether <paramref name="source"/> (a rule's or director's name) may send one more party of the kind now: under the cap, or under its
@@ -97,6 +103,11 @@ public sealed class Assessment
         ArgumentNullException.ThrowIfNull(dispatch);
         _proposals.Add(new Proposal(candidate, () => Sends(dispatch)));
     }
+
+    /// <summary>
+    /// Whether the hostile candidate of <paramref name="source"/> against <paramref name="key"/> is waiting its turn (<see cref="HuntQueue"/>).
+    /// </summary>
+    internal bool IsWaiting(string source, string key) => _queue.IsWaiting(new HostileCandidate(source, key, -1, 0, 0).Id);
 
     /// <summary>
     /// Runs a candidate's dispatch; whether it recorded a decision.
