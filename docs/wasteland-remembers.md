@@ -1,7 +1,8 @@
 # The Wasteland Remembers (companion mod)
 
-**Status: released on the Steam Workshop (build 20261115ai); the API below is in build 20261115aj and later (version 2, news, from 20261116ak; version 3 from 20261116ap, version 4 from 20261117at; not on Steam yet). Not in this repo:** its source lives in its author's own repo
-([Meitou-Modding-Ecosystem/TheWastelandRemembers](https://github.com/Meitou-Modding-Ecosystem/TheWastelandRemembers); the newest build is in its open PR);
+**Status: on the Steam Workshop (build 20261129cb, Workshop 3839368189), with API version 6 (versions by build in
+[wasteland-remembers-api.md](wasteland-remembers-api.md)). Not in this repo:** its source lives in
+[Meitou-Modding-Ecosystem/TheWastelandRemembers](https://github.com/Meitou-Modding-Ecosystem/TheWastelandRemembers) (`beta` has the newest build);
 this page and [wasteland-remembers-api.md](wasteland-remembers-api.md) are what other mods need to work alongside it. Owner: @aaallleeeccc.
 
 The Wasteland Remembers (TWR) is a Meitou-only Kenshi mod: a world that notices the player and remembers. Below: what TWR does (so the mods

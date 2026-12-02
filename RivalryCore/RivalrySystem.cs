@@ -375,7 +375,7 @@ public sealed partial class RivalrySystem : ICombatHitObserver, IStateHashed, IM
     /// <paramref name="proposals"/> collects the hostile candidates.
     /// </summary>
     Assessment NewAssessment(World world, IReadOnlyList<Decision> pending, List<Proposal> proposals) =>
-        new(world, _data, Report, Notoriety, _options, _purpose, _catalogue, Rivals, _runs.All, _parties, pending, proposals);
+        new(world, _data, Report, Notoriety, _options, _purpose, _catalogue, Rivals, _runs.All, _parties, pending, proposals, _queue);
 
     BehaviourContext Context(World world) =>
         new(world, _data, Report, _options, _purpose, _actions, _runs, _population, _inspector, Notoriety, Rivals);
@@ -490,7 +490,7 @@ public sealed partial class RivalrySystem : ICombatHitObserver, IStateHashed, IM
     /// </summary>
     string? HeldLine(World world, Decision decision)
     {
-        var kind = _parties.KindOf(decision);
+        var kind = _parties.KindOf(decision, _options);
         if (kind == PartyKind.None) return null;
 
         int count = _parties.Count(kind, _runs.All, Report, world.GameHours);

@@ -15,7 +15,8 @@ Building a mod on Rivalry Core: [docs/depending-on-rivalry-core.md](docs/dependi
 `.claude/skills/rivalry-core-dependent`). Planned work: [docs/roadmap.md](docs/roadmap.md). Factions and where their squads come from: [docs/factions.md](docs/factions.md).
 
 Works alongside: [The Wasteland Remembers](docs/wasteland-remembers.md) (a separate mod on the Steam Workshop; town heat, bounty hunters, rivals,
-outlaws and town talk, with a public API: [docs/wasteland-remembers-api.md](docs/wasteland-remembers-api.md)).
+outlaws and town talk, with a public API: [docs/wasteland-remembers-api.md](docs/wasteland-remembers-api.md)). [PZA's Service Record](https://github.com/Meitou-Modding-Ecosystem/PZAMeitouServiceRecord)
+(each fighter's combat record and battle reports, with a read-only API: [docs/service-record.md](docs/service-record.md)).
 
 ## Numbers
 

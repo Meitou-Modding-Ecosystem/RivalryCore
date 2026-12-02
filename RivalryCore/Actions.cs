@@ -64,7 +64,7 @@ internal sealed class Actions(PopulationData data, PopulationSystem? population,
         string line = squads.Count > 0
             ? $"hunt: {squads.Count} {FactionName(d.Faction)} squad(s) already near {name} now hold them as an enemy"
             : $"hunt: no {FactionName(d.Faction)} squad within {options.HuntRadius:0} of {name}";
-        return (line, squads.Count > 0);
+        return (line, squads.Count > 0 && package is not null);
     }
 
     (string Line, bool Sent) Raid(World world, RaidDecision d)
