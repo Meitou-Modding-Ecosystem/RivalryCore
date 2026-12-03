@@ -35,7 +35,7 @@ jobs:
         if not required or any(results[key]['result'] != 'success' for key in required):\n    raise SystemExit('A prerequisite\
         \ failed, was cancelled, or was skipped')\nPYCODE\n"
   upstream-compatibility:
-    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upstream-compatibility.yml@94ed9f86416632a307269bf29bc877c9a6190feb
+    uses: TheIvoryDisaster/GutenStructure/.github/workflows/upstream-compatibility.yml@0f1011f245d5aea7a83410d09045b41a47342bbf
   package-validation:
     uses: TheIvoryDisaster/GutenStructure/.github/workflows/package-validation.yml@5dc76952e11014b8c75699f474734c4e444eb5ea
     with:
