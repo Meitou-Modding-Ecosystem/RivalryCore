@@ -1,8 +1,8 @@
 {
   "id": "rivalry.core",
-  "version": "0.6.12",
+  "version": "0.6.13",
   "apiVersion": 3,
-  "gameVersion": ">=0.26.2",
+  "gameVersion": ">=0.26.3",
   "assemblies": [
     "RivalryCore.dll"
   ],
