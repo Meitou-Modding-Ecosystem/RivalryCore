@@ -2,7 +2,7 @@
   "id": "rivalry.core",
   "version": "0.6.13",
   "apiVersion": 3,
-  "gameVersion": ">=0.27.0",
+  "gameVersion": ">=0.27.1",
   "assemblies": [
     "RivalryCore.dll"
   ],
