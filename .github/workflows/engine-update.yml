@@ -1,5 +1,5 @@
-# Keeps engine on the newest upstream Meitou tag (nightly or full release): moves the submodule, Directory.Build.rsp and each gameVersion
-# floor together, opens a PR into beta and merges it when CI is green (GutenStructure docs/engine-update.md). A failing PR stays open: the
+# Keeps engine on the newest upstream Meitou tag (nightly or full release): moves the submodule and keeps each gameVersion floor unless
+# RefCheck finds the floor's release short, opens a PR into beta and merges it when CI is green (GutenStructure docs/engine-update.md). A failing PR stays open: the
 # new Meitou needs a port. Nothing to do while meitou.lock.json locks frameworks (framework-update moves the engine then). A repository with
 # only `main` adds `base: main`.
 name: Engine update
@@ -21,9 +21,9 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: TheIvoryDisaster/GutenStructure/.github/workflows/engine-update.yml@5dc76952e11014b8c75699f474734c4e444eb5ea
+    uses: TheIvoryDisaster/GutenStructure/.github/workflows/engine-update.yml@85fb1ade26f5f98207dc2af6454a2e019f96a0ee
     with:
-      tools-ref: 5dc76952e11014b8c75699f474734c4e444eb5ea
+      tools-ref: 85fb1ade26f5f98207dc2af6454a2e019f96a0ee
     secrets:
       app-id: ${{ secrets.MEITOU_BOT_APP_ID }}
       app-key: ${{ secrets.MEITOU_BOT_KEY }}
