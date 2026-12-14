@@ -23,8 +23,14 @@ Symptoms: `The type or namespace name '<X>' could not be found` for an engine ty
 
 The engine tracks the newest upstream tag (nightly or full release) on its own:
 [engine-update](https://github.com/TheIvoryDisaster/GutenStructure/blob/beta/docs/engine-update.md) opens `Meitou: Move engine to <tag>`
-in a repo **without** frameworks, moving `engine`, `Directory.Build.rsp` and every `gameVersion` floor together, and merges it when CI is
-green. With frameworks, framework-update does the same once the framework has moved.
+in a repo **without** frameworks, moving `engine` only, and merges it when CI is green. With frameworks, framework-update does the same once
+the framework has moved. The floors and the rsp stamp stay: the PR's floor check (RefCheck from each floor up to the new tag) raises a
+floor only when its release lacks something the mod calls, or to a locked framework's floor.
+
+- **A floor rose**: the PR body names the member the old release lacks. Tell the owner the mod needs a release.
+- **Lower a floor by hand** (it moved up with no break): build, then RefCheck against each older full release (`tools/refcheck.sh v0.27.0
+  v0.26.2 ...`); set `gameVersion` and the rsp stamp to the oldest that passes and whose code-mod API is at least the mod's `apiVersion`,
+  and check members found by reflection by hand. Bump the patch version and add `Works with Meitou X and newer again.` to `changes.json`.
 
 - **The PR is red**: the new Meitou broke the mod. Port it on that PR's branch (`engine-update/upstream`), bump nothing else, and let it
   merge.
