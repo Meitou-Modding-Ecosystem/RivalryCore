@@ -2,3 +2,7 @@
 # Any one member of the team can give the code-owner approval.
 
 *                         @Meitou-Modding-Ecosystem/super-maintainers
+
+# No owner: PRs that only move the engine or framework pins request nobody. Keep these below the catch-all.
+/engine
+/meitou.lock.json
