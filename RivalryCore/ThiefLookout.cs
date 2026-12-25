@@ -233,13 +233,14 @@ internal sealed class ThiefLookout(bool? ownMeters = null)
     }
 
     /// <summary>
-    /// Whether the game's senses of the watcher see the thief (in range, nothing in the way); true without the game's sight.
+    /// Whether the game's senses of the watcher saw the thief at their last look (in range, nothing in the way); true without the game's sight.
+    /// Read from the entry, as <c>SenseBlock.Sees</c> is newer than the floor.
     /// </summary>
     static bool InLine(World world, int slot, int target)
     {
         if (world.SystemOf<AggroSystem>() is not { } sight) return true;
 
-        return sight.SensesOf(slot) is { } senses && senses.Sees(world.Characters.IdOf(target));
+        return sight.SensesOf(slot) is { } senses && senses.TryGet(world.Characters.IdOf(target), out var entry) && entry.Seen;
     }
 
     /// <summary>
