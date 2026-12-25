@@ -110,15 +110,31 @@ ranges). The run keeps `loot`, its spawn point and the buyer's site in its args.
 | --- | --- | --- |
 | 0 spawning, 1 loading | as Visit; the platoon is held, and once loaded its members sneak and get their skills | 2 |
 | 2 stealing | each thief walks to one of the player's containers in the town, the one with the most valuable stack first; a locked one is picked with `LockSystem.Picking.Step` (the game's time and its Burglary for witnesses); it takes the most valuable stack that fits (a Theft). No container with goods left: it pickpockets the player character in the town carrying the most (`CrimeSystem.Pickpocket`, the game's roll) | seen, or caught pickpocketing: 3; `loot` ≥ `goal` or `hours` up: 5 |
-| 3 fighting | sneaking ends; the thieves are ordered onto the nearest standing player character and left to the fight. After it, one lifts the nearest downed player character a buyer exists for | carrying: 4; nobody to take or `hours` up: 5 |
+| 3 fighting | sneaking ends for the whole squad; the thieves are ordered onto whoever spotted them (see below) and left to the fight. After it, one lifts the nearest downed player character a buyer exists for | carrying: 4; nobody to take or `hours` up: 5 |
 | 4 abducting | the squad walks to the buyer's town; the captive's hunger is held at 1.5 of 3 (`CharacterCold.FedTo`). Within 400 of the town centre the nearest able member of the buyer's faction takes the captive as a slave (`ArrestSystem.TakeOver`) and the squad's purse gets `salePrice` | sold, body lost or 72 h up: 5 |
 | 5 leaving | the squad runs back to its spawn point; there, or after 6 h, it is given back to the game | ends |
 
-Seen: a thief is in combat, has a pending crime that was witnessed (`Pending.Timer` ≥ `CrimeSystem.CaughtTimer`), or
-`AggroSystem.Spotted` says a standing player character has it. Buyer (`SlaveMarket`): the nearest town site whose faction is not hostile to the
-thieves and keeps slaves of the captive's race, that is one of its squad templates lists a `slaves` character of that race; so the game's own
-data decides who enslaves whom. **Unknown**: everything in play, above all NPC sneaking against player characters, a walk through zones that
-unload (the carrier and captive then travel as a stand-in or not at all), and what a released squad without a package does.
+Seen: a thief is in combat, has a pending crime that was witnessed (`Pending.Timer` ≥ `CrimeSystem.CaughtTimer`), or a watcher has spotted it
+(see "Spotting thieves"). Then the whole squad stops sneaking and is ordered onto the watcher who spotted it (a fight or crime: the nearest
+standing player character in the town). Each run is its own squad: another run's squad that was not seen carries on. Buyer (`SlaveMarket`): the
+nearest town site whose faction is not hostile to the thieves and keeps slaves of the captive's race, that is one of its squad templates lists a
+`slaves` character of that race; so the game's own data decides who enslaves whom. **Unknown**: a walk through zones that unload (the carrier and
+captive then travel as a stand-in or not at all), and what a released squad without a package does.
+
+#### Spotting thieves
+
+Watchers (`ThiefLookout`): every awake character within twice the game's outdoor sight (3000) of a thief that is one of the player's characters
+(unless allied with the thieves), on a contract for one (hired or base-defence mercenaries: the squad AI's mission employer), or of a faction at
+enmity with the thieves either way (`AggroSystem.IsEnemy`). Wild animals don't watch. Each spots a sneaking thief as an NPC spots the player's
+sneaker (engine docs/game/perception.md "Spotting a sneaker"): the view cone, the light, the thief's stealth and posture, the watcher's task. A
+player's character tests the thief's stealth less its own Perception (the crossbows' term, with the gear's bonus and the light, as a share of 100;
+never below 0).
+
+The game's player characters see all round and ignore stealth, so while a squad sneaks its members carry the engine's contested-sneaking mark
+(`CharacterCold.ContestedSneak`, found by reflection, set again every step as it is not saved, cleared when sneaking ends). With it, the game's
+own spot meters decide for every watcher. On an engine without it the player's characters use the lookout's meters (the same rules, a meter
+filling over `Orders.SpotSeconds` and emptying over 260 s, not saved) and every other watcher the game's (`AggroSystem.Spotted`); the game may
+then still have a player character on Hold attack a thief it sees.
 
 ### Pursue
 
