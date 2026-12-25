@@ -104,7 +104,8 @@ gives every member that skill uniformly in the range when the squad loads. A run
 ### Burgle
 
 `rivalry.burgle` (args: text `template`; numbers `goal` 1000 cats, `hours` 12, `minRadius` 600, `maxRadius` 1200, `salePrice` 1000, skill
-ranges). The run keeps `loot`, its spawn point and the buyer's site in its args.
+ranges, `squads` 1 to 8, default 1). Each squad is its own run with its own copy of the args (its own `goal`, `loot` and `hours`), all of one start
+sharing a `party` (see "Party caps"). The run keeps `loot`, its spawn point and the buyer's site in its args.
 
 | Phase | What happens | Next |
 | --- | --- | --- |
@@ -206,7 +207,8 @@ walks a squad into the town from 8000 away is **Unknown** until tried in play.
 ## Party caps
 
 At most `Parties.HostileCap` (1) hostile party is out against the player at once, whichever mod sends it; friendly parties are capped by
-the setting "Friendly parties at once" (`FriendlyPartiesAtOnce`, 1 to 10, default 3). Code: `Parties`.
+the setting "Friendly parties at once" (`FriendlyPartiesAtOnce`, 1 to 10, default 3). Code: `Parties`. Runs under way whose text
+argument `party` has the same value count as one party (a behaviour that sends several squads at once sets it on each of their runs).
 
 | Kind | Counted while | Sources |
 | --- | --- | --- |

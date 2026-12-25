@@ -192,6 +192,43 @@ public class RivalryCoreTests
         Assert.Single(system.Runs);
     }
 
+    /// <summary>
+    /// A hostile behaviour whose start begins two runs; with <c>grouped</c> set they share a party.
+    /// </summary>
+    sealed class Pair : IBehaviour
+    {
+        public string Name => "test.pair";
+
+        public PartyKind Party => PartyKind.Hostile;
+
+        public string Start(BehaviourContext context, BehaviourRequest request)
+        {
+            for (int k = 0; k < 2; k++)
+            {
+                var args = new BehaviourArgs();
+                if (request.Args.Number("grouped") > 0) args.Set("party", "pair");
+                context.Begin(this, request with { Args = args }, context.World.GameHours + 500);
+            }
+
+            return "two runs";
+        }
+
+        public bool Step(BehaviourContext context, BehaviourRun run) => context.World.GameHours < run.Until;
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 2)]
+    public void Runs_sharing_a_party_argument_count_as_one_party(bool grouped, int parties)
+    {
+        var (world, system, _) = Make(Data(), register: r => r.AddBehaviour(new Pair()));
+        world.Commands.Enqueue(new StartBehaviourCommand("test.pair", null, "Foes", new BehaviourArgs().Set("grouped", grouped ? 1 : 0)) { Tick = 0 });
+        world.RunTicks(2);
+
+        Assert.Equal(2, system.Runs.Count);
+        Assert.Equal(parties, system.Parties.Count);
+    }
+
     [Fact]
     public void A_run_under_way_comes_back_from_a_save_and_goes_on()
     {
