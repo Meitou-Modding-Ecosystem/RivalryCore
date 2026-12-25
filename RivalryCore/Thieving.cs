@@ -34,6 +34,11 @@ public sealed class BurgleBehaviour : IBehaviour
     /// </summary>
     public const float CaptiveFedTo = 1.5f, SaleRadius = 400;
 
+    /// <summary>
+    /// Each run's lookout, by run id; not saved (<see cref="ThiefLookout"/>).
+    /// </summary>
+    readonly Dictionary<int, ThiefLookout> _lookouts = [];
+
     public string Name => BuiltIn.Burgle;
 
     public PartyKind Party => PartyKind.Hostile;
@@ -56,7 +61,7 @@ public sealed class BurgleBehaviour : IBehaviour
         run.Args.Set("last", now);
         if (run.Phase >= Stealing) SquadDriver.Keep(context.World, run.Platoon);
 
-        return run.Phase switch
+        bool going = run.Phase switch
         {
             Spawning => Spawn(context, run),
             Loading => Load(context, run),
@@ -65,6 +70,8 @@ public sealed class BurgleBehaviour : IBehaviour
             Abducting => Deliver(context, run),
             _ => Leave(context, run),
         };
+        if (!going || run.Phase != Stealing) _lookouts.Remove(run.Id);
+        return going;
     }
 
     #region Arriving
@@ -102,7 +109,7 @@ public sealed class BurgleBehaviour : IBehaviour
         if (world.Platoons.Find(run.Platoon) is null) return false;
         if (SquadDriver.SquadOf(world, run.Platoon) is not { } squad) return world.GameHours < run.Until || SquadDriver.GiveBack(world, run.Platoon);
 
-        SquadDriver.Hold(world, run.Platoon, squad, held: true, sneak: true);
+        Sneak(world, run, squad, true);
         SquadDriver.RollSkills(context, run, squad);
         Evidence.Plant(context, run, squad, CrimeCode.Burglary);
         run.Phase = Stealing;
@@ -118,47 +125,45 @@ public sealed class BurgleBehaviour : IBehaviour
     /// Phase 2: each thief goes for the most valuable thing left in the town's containers (a locked one is picked first), then for the pockets
     /// of the people in it; seen, the squad fights; the goal reached, or nothing left and time up, it leaves.
     /// </summary>
-    static bool Steal(BehaviourContext context, BehaviourRun run, float seconds)
+    bool Steal(BehaviourContext context, BehaviourRun run, float seconds)
     {
         var world = context.World;
         if (SquadDriver.SquadOf(world, run.Platoon) is not { } squad) return SquadDriver.GiveBack(world, run.Platoon);
 
         var thieves = SquadDriver.Able(world, squad);
         if (thieves.Count == 0) return Release(context, run, squad);
-        if (Seen(context, squad, thieves)) return StartFight(context, run, squad, thieves);
+
+        ThiefLookout.Mark(world, squad.Members, true);
+        if (Spotter(context, run, thieves, seconds) is var spotter and not NotSeen) return StartFight(context, run, squad, thieves, spotter);
         if (run.Args.Number("loot") >= run.Args.Number("goal", 1000) || world.GameHours >= run.Until) return StartLeaving(context, run, squad);
 
         var chests = Chests(context, run.Town);
         for (int k = 0; k < thieves.Count; k++)
         {
             if (chests.Count > 0) Rob(context, run, thieves[k], chests[k % chests.Count], seconds);
-            else if (!Pickpocket(context, run, thieves[k], k)) return StartFight(context, run, squad, thieves);
+            else if (!Pickpocket(context, run, thieves[k], k)) return StartFight(context, run, squad, thieves, -1);
         }
 
         return true;
     }
 
     /// <summary>
-    /// Whether a thief has been spotted by one of the player's characters, is in a fight, or was caught at a crime.
+    /// <see cref="Spotter"/>: no thief is seen.
     /// </summary>
-    static bool Seen(BehaviourContext context, Squad squad, List<int> thieves)
+    const int NotSeen = -2;
+
+    /// <summary>
+    /// Whether the squad is seen: <see cref="NotSeen"/>, the slot of a watcher that spotted a thief (<see cref="ThiefLookout"/>), or -1 when a thief
+    /// is in a fight or was caught at a crime.
+    /// </summary>
+    int Spotter(BehaviourContext context, BehaviourRun run, List<int> thieves, float seconds)
     {
         var table = context.World.Characters;
-        var aggro = context.System<AggroSystem>();
-        foreach (int thief in thieves)
-        {
-            var cold = table.Cold(thief)!;
-            if (cold.InCombat || cold.Pending is { Timer: >= CrimeSystem.CaughtTimer }) return true;
-            if (aggro is null) continue;
+        if (thieves.Any(t => table.Cold(t) is { InCombat: true } or { Pending.Timer: >= CrimeSystem.CaughtTimer })) return -1;
 
-            var id = table.IdOf(thief);
-            foreach (var watcher in context.Report.Characters)
-            {
-                if (!watcher.Down && table.TryResolveNext(watcher.Id, out int w) && aggro.Spotted(w, id)) return true;
-            }
-        }
-
-        return false;
+        if (!_lookouts.TryGetValue(run.Id, out var lookout)) _lookouts[run.Id] = lookout = new ThiefLookout();
+        int spotter = lookout.Step(context.World, run.Faction, thieves, seconds);
+        return spotter >= 0 ? spotter : NotSeen;
     }
 
     /// <summary>
@@ -254,27 +259,38 @@ public sealed class BurgleBehaviour : IBehaviour
     #region Fighting and abducting
 
     /// <summary>
-    /// Seen: the thieves stop sneaking and turn on the nearest standing player character in the town.
+    /// Seen: the whole squad stops sneaking and turns on whoever spotted it (<paramref name="spotter"/>), else on the nearest standing player
+    /// character in the town. Another run's squad carries on with its own.
     /// </summary>
-    static bool StartFight(BehaviourContext context, BehaviourRun run, Squad squad, List<int> thieves)
+    static bool StartFight(BehaviourContext context, BehaviourRun run, Squad squad, List<int> thieves, int spotter)
     {
         var world = context.World;
         var table = world.Characters;
-        SquadDriver.Hold(world, run.Platoon, squad, held: true, sneak: false);
+        Sneak(world, run, squad, false);
+        var foe = spotter >= 0 ? table.IdOf(spotter) : NearestDefender(context, run, thieves);
+        if (!foe.IsNone)
+        {
+            world.Defer(new AttackOrder([.. thieves.Select(table.IdOf)], foe) { Tick = world.Tick + 1, Source = TaskSource.Npc });
+        }
+
+        run.Phase = Fighting;
+        run.Until = world.GameHours + run.Args.Number("hours", 12);
+        return true;
+    }
+
+    /// <summary>
+    /// The nearest standing player character in the town to the first thief, or none.
+    /// </summary>
+    static CharacterId NearestDefender(BehaviourContext context, BehaviourRun run, List<int> thieves)
+    {
+        var table = context.World.Characters;
         var from = table.Next[thieves[0]].Position;
         var foe = context.Report.Characters
             .Where(c => c.Town == run.Town && !c.Down && table.TryResolveNext(c.Id, out _))
             .OrderBy(c => Vector3.DistanceSquared(c.Position, from))
             .ThenBy(c => c.Name, StringComparer.Ordinal)
             .FirstOrDefault();
-        if (foe is not null)
-        {
-            world.Defer(new AttackOrder([.. thieves.Select(table.IdOf)], foe.Id) { Tick = world.Tick + 1, Source = TaskSource.Npc });
-        }
-
-        run.Phase = Fighting;
-        run.Until = world.GameHours + run.Args.Number("hours", 12);
-        return true;
+        return foe?.Id ?? CharacterId.None;
     }
 
     /// <summary>
@@ -398,7 +414,7 @@ public sealed class BurgleBehaviour : IBehaviour
     /// </summary>
     static bool StartLeaving(BehaviourContext context, BehaviourRun run, Squad squad)
     {
-        SquadDriver.Hold(context.World, run.Platoon, squad, held: true, sneak: false);
+        Sneak(context.World, run, squad, false);
         run.Phase = Leaving;
         run.Until = context.World.GameHours + LeaveWindowHours;
         return true;
@@ -425,8 +441,19 @@ public sealed class BurgleBehaviour : IBehaviour
     /// </summary>
     static bool Release(BehaviourContext context, BehaviourRun run, Squad squad)
     {
+        ThiefLookout.Mark(context.World, squad.Members, false);
         SquadDriver.Hold(context.World, run.Platoon, squad, held: false, sneak: false);
         return false;
+    }
+
+    /// <summary>
+    /// Holds the squad and sets its members sneaking or not, marking them for the engine's contested sneaking while they sneak
+    /// (<see cref="ThiefLookout.Mark"/>).
+    /// </summary>
+    static void Sneak(World world, BehaviourRun run, Squad squad, bool on)
+    {
+        SquadDriver.Hold(world, run.Platoon, squad, held: true, sneak: on);
+        ThiefLookout.Mark(world, squad.Members, on);
     }
 
     #endregion
