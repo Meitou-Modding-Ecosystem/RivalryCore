@@ -14,7 +14,7 @@ namespace Rivalry;
 /// A small squad sneaks into a player town to steal (docs/rivalry-core.md "Burgle"). Texts: <c>template</c> (a SQUAD_TEMPLATE). Numbers:
 /// <c>goal</c> in cats (1000), <c>hours</c> before it gives up (12), <c>minRadius</c> (600), <c>maxRadius</c> (1200), and skill ranges
 /// such as <c>stealthMin</c>/<c>stealthMax</c> (<see cref="SquadDriver.RollSkills"/>),
-/// <c>salePrice</c> for a captive (1000). The run keeps <c>loot</c>, <c>last</c> (the hour of its last step) and its spawn point.
+/// <c>salePrice</c> for a captive (1000), <c>squads</c> sent by one start (1; each its own run, counted as one party). The run keeps <c>loot</c>, <c>last</c> (the hour of its last step) and its spawn point.
 /// </summary>
 public sealed class BurgleBehaviour : IBehaviour
 {
@@ -49,9 +49,37 @@ public sealed class BurgleBehaviour : IBehaviour
         if (request.Args.Text("template") is null) return "burgle: no template";
         if (context.Report.TownOf(request.Target.Town) is null) return $"burgle: no town {request.Target.Town}";
 
-        var run = context.Begin(this, request, context.World.GameHours + SpawnWindowHours);
-        Step(context, run);
-        return $"burgle: run {run.Id} against town {request.Target.Town}" + (run.Phase == Spawning ? ", waiting for a spot" : $", platoon {run.Platoon}");
+        int squads = Math.Clamp((int)request.Args.Number("squads", 1), 1, MaxSquads);
+        var lines = new List<string>();
+        string? party = null;
+        for (int k = 0; k < squads; k++)
+        {
+            var args = Copy(request.Args);
+            if (party is not null) args.Set(Parties.PartyArg, party);
+            var run = context.Begin(this, request with { Args = args }, context.World.GameHours + SpawnWindowHours);
+            if (squads > 1 && party is null) args.Set(Parties.PartyArg, party = $"burgle{run.Id}");
+
+            Step(context, run);
+            lines.Add($"run {run.Id}" + (run.Phase == Spawning ? ", waiting for a spot" : $", platoon {run.Platoon}"));
+        }
+
+        return $"burgle against town {request.Target.Town}: {string.Join("; ", lines)}";
+    }
+
+    /// <summary>
+    /// The most squads one start sends (<c>squads</c>).
+    /// </summary>
+    public const int MaxSquads = 8;
+
+    /// <summary>
+    /// A copy of the arguments, so each squad's run keeps its own.
+    /// </summary>
+    static BehaviourArgs Copy(BehaviourArgs from)
+    {
+        var args = new BehaviourArgs();
+        foreach (var (name, value) in from.Numbers) args.Set(name, value);
+        foreach (var (name, value) in from.Texts) args.Set(name, value);
+        return args;
     }
 
     public bool Step(BehaviourContext context, BehaviourRun run)

@@ -1,6 +1,6 @@
 {
   "id": "rivalry.core",
-  "version": "0.6.15",
+  "version": "0.6.16",
   "apiVersion": 3,
   "gameVersion": ">=0.24.0",
   "assemblies": [
