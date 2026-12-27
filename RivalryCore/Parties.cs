@@ -170,13 +170,20 @@ internal sealed class Parties(IReadOnlyDictionary<string, IBehaviour> behaviours
         Out(runs, report, now).Count(p => p.Kind == kind);
 
     /// <summary>
+    /// The text argument that groups runs into one party: runs under way with the same value count once (the first by id is the one shown).
+    /// </summary>
+    public const string PartyArg = "party";
+
+    /// <summary>
     /// The runs that are parties and still under way (<see cref="IBehaviour.Underway"/>).
     /// </summary>
     IEnumerable<PartyView> RunsOut(IReadOnlyList<BehaviourRun> runs)
     {
+        var parties = new HashSet<string>(StringComparer.Ordinal);
         foreach (var run in runs)
         {
             if (!behaviours.TryGetValue(run.Behaviour, out var b) || b.Party == PartyKind.None || !b.Underway(run)) continue;
+            if (run.Args.Text(PartyArg) is { } party && !parties.Add(party)) continue;
 
             yield return new PartyView(b.Party, run.Source, run.Behaviour, run.Args.Text("quarryName") ?? run.Key, run.Faction, run.Id);
         }
