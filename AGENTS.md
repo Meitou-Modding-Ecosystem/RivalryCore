@@ -19,8 +19,8 @@ MeitouModTemplate and copy it to the others. Procedures (local build broken, new
   (VlcekM/MeitouClient) releases them and the pin moves.
 - What `engine` is pinned to:
   - with frameworks in `meitou.lock.json`: the locked frameworks' engine commit (framework-update moves both together);
-  - without: the newest upstream Meitou tag (VlcekM/MeitouClient, nightly or full release). `engine-update.yml` moves it within hours of
-    each upstream build; don't hold it back or pin a fork commit.
+  - without: the newest upstream Meitou tag (VlcekM/MeitouClient, nightly or full release). `engine-update.yml` moves it each
+    night at 08:07 UTC; don't hold it back or pin a fork commit.
 - The floors and the `Directory.Build.rsp` stamp do **not** follow the pin (Versioning below).
 - `git pull` does not move submodules. After every pull, and whenever a build can't find engine types, run
   `powershell -ExecutionPolicy Bypass -File tools\Update-Local.ps1 -Clean -Build` (docs/local-development.md, "Keep clones current").

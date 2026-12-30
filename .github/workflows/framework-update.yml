@@ -6,7 +6,7 @@ name: Framework update
 
 on:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '37 9 * * *'  # after the frameworks' own 08:07 engine moves
   workflow_dispatch:
 
 permissions:
